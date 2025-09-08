@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora Geométrica Interativa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chosen Palette: Serene Sand and Slate -->
+    <!-- Application Structure Plan: A two-column SPA layout was designed for optimal user experience. A fixed left-hand navigation menu allows users to instantly switch between geometric shapes. The main content area on the right is dedicated to interaction, featuring a canvas for dynamic 2D visualization of the selected shape, sliders for adjusting its parameters (radius, height, etc.), and a clear display of formulas with real-time calculated results. This structure was chosen to transform passive learning from a static document into an active, exploratory experience. It promotes intuition by directly linking parameter changes to visual and numerical outcomes, making abstract formulas more tangible and understandable. -->
+    <!-- Visualization & Content Choices: 
+        - Tronco de Pirâmide: Goal(Compare, Inform), Viz(Canvas 2D diagram), Interaction(Sliders for height and base sides update visuals and calculations for volume/area). Justification(Simplifies a complex formula by showing direct cause-and-effect).
+        - Cilindro: Goal(Inform), Viz(Canvas 2D diagram), Interaction(Sliders for radius/height update visual proportions and calculations). Justification(Fundamental shape, ideal for demonstrating basic parameter-to-result relationships).
+        - Cone: Goal(Relationships, Inform), Viz(Canvas 2D diagram), Interaction(Sliders for radius/height update visuals and calculate volume, area, and the dependent 'geratriz'). Justification(Interactively demonstrates the Pythagorean relationship between radius, height, and slant height).
+        - Tronco de Cone: Goal(Compare, Relationships), Viz(Canvas 2D diagram), Interaction(Sliders for height and radii update visuals, calculations, and the 'geratriz'). Justification(Makes the complex volume formula intuitive through interactive exploration).
+        - Esfera: Goal(Inform), Viz(Canvas 2D diagram), Interaction(Slider for radius updates visuals and calculations). Justification(Simple yet effective visualization of how volume and area scale with radius).
+        All visualizations are rendered on HTML Canvas using vanilla JavaScript. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F5F5F4; /* stone-100 */
+        }
+        .formula-card {
+            background-color: #FFFFFF;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            transition: all 0.3s ease-in-out;
+        }
+        .nav-button {
+            transition: all 0.2s ease-in-out;
+            border-left: 4px solid transparent;
+        }
+        .nav-button.active {
+            background-color: #E7E5E4; /* stone-200 */
+            border-left-color: #57534E; /* stone-600 */
+            color: #292524; /* stone-800 */
+            font-weight: 600;
+        }
+        .slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 8px;
+            background: #D6D3D1; /* stone-300 */
+            outline: none;
+            border-radius: 4px;
+            transition: opacity 0.2s;
+        }
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #57534E; /* stone-600 */
+            cursor: pointer;
+            border-radius: 50%;
+        }
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: #57534E; /* stone-600 */
+            cursor: pointer;
+            border-radius: 50%;
+        }
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 250px;
+            max-height: 250px;
+            background-color: #FAFAF9; /* stone-50 */
+            border-radius: 0.5rem;
+            border: 1px solid #E7E5E4; /* stone-200 */
+        }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="text-stone-700">
+
+    <div class="flex flex-col md:flex-row min-h-screen">
+        <aside class="w-full md:w-64 bg-white border-r border-stone-200 p-4 md:p-6">
+            <h1 class="text-xl font-bold text-stone-800 mb-6">Geometria Espacial</h1>
+            <nav id="nav-menu" class="space-y-2">
+                <button data-shape="tronco-piramide" class="nav-button w-full text-left px-4 py-2 rounded-lg hover:bg-stone-100">Tronco de Pirâmide</button>
+                <button data-shape="cilindro" class="nav-button w-full text-left px-4 py-2 rounded-lg hover:bg-stone-100">Cilindro</button>
+                <button data-shape="cone" class="nav-button w-full text-left px-4 py-2 rounded-lg hover:bg-stone-100">Cone</button>
+                <button data-shape="tronco-cone" class="nav-button w-full text-left px-4 py-2 rounded-lg hover:bg-stone-100">Tronco de Cone</button>
+                <button data-shape="esfera" class="nav-button w-full text-left px-4 py-2 rounded-lg hover:bg-stone-100">Esfera</button>
+            </nav>
+        </aside>
+
+        <main class="flex-1 p-4 md:p-8 lg:p-10">
+            <!-- Tronco de Pirâmide -->
+            <div id="content-tronco-piramide" class="shape-content hidden">
+                <h2 class="text-3xl font-bold text-stone-800 mb-2">Tronco de Pirâmide (Base Quadrada)</h2>
+                <p class="mb-6 text-stone-600">Explore como as dimensões de um tronco de pirâmide afetam seu volume e área. Esta visualização assume que as bases são quadradas para simplificar a interação.</p>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div>
+                        <div class="canvas-container mb-6">
+                            <canvas id="canvas-tronco-piramide"></canvas>
+                        </div>
+                        <div class="space-y-4">
+                            <div>
+                                <label for="tp-H" class="flex justify-between font-medium"><span>Altura (H)</span><span id="label-tp-H"></span></label>
+                                <input id="tp-H" type="range" min="5" max="50" value="25" class="slider">
+                            </div>
+                            <div>
+                                <label for="tp-L" class="flex justify-between font-medium"><span>Lado Base Maior (L)</span><span id="label-tp-L"></span></label>
+                                <input id="tp-L" type="range" min="5" max="50" value="40" class="slider">
+                            </div>
+                            <div>
+                                <label for="tp-l" class="flex justify-between font-medium"><span>Lado Base Menor (l)</span><span id="label-tp-l"></span></label>
+                                <input id="tp-l" type="range" min="2" max="45" value="20" class="slider">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="formula-card">
+                            <h3 class="font-bold text-lg mb-2 text-stone-800">Volume (V)</h3>
+                            <p class="text-sm text-stone-500 mb-2">V = (H/3) * (A_B + √(A_B*A_b) + A_b)</p>
+                            <p class="text-2xl font-semibold text-stone-900"><span id="result-tp-v"></span> cm³</p>
+                        </div>
+                        <div class="formula-card">
+                             <h3 class="font-bold text-lg mb-2 text-stone-800">Área da Base Maior (A_B)</h3>
+                            <p class="text-sm text-stone-500 mb-2">A_B = L²</p>
+                            <p class="text-2xl font-semibold text-stone-900"><span id="result-tp-AB"></span> cm²</p>
+                        </div>
+                        <div class="formula-card">
+                             <h3 class="font-bold text-lg mb-2 text-stone-800">Área da Base Menor (A_b)</h3>
+                            <p class="text-sm text-stone-500 mb-2">A_b = l²</p>
+                            <p class="text-2xl font-semibold text-stone-900"><span id="result-tp-Ab"></span> cm²</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Cilindro -->
+            <div id="content-cilindro" class="shape-content hidden">
+                <h2 class="text-3xl font-bold text-stone-800 mb-2">Cilindro</h2>
+                <p class="mb-6 text-stone-600">Ajuste o raio e a altura para ver como as propriedades de um cilindro se alteram. As fórmulas de área e volume são atualizadas instantaneamente.</p>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div>
+                        <div class="canvas-container mb-6">
+                            <canvas id="canvas-cilindro"></canvas>
+                        </div>
+                        <div class="space-y-4">
+                            <div>
+                                <label for="cil-r" class="flex justify-between font-medium"><span>Raio (r)</span><span id="label-cil-r"></span></label>
+                                <input id="cil-r" type="range" min="5" max="50" value="20" class="slider">
+                            </div>
+                            <div>
+                                <label for="cil-h" class="flex justify-between font-medium"><span>Altura (h)</span><span id="label-cil-h"></span></label>
+                                <input id="cil-h" type="range" min="10" max="100" value="50" class="slider">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="formula-card">
+                            <h3 class="font-bold text-lg mb-2 text-stone-800">Volume (V)</h3>
+                            <p class="text-sm text-stone-500 mb-2">V = π * r² * h</p>
+                            <p class="text-2xl font-semibold text-stone-900"><span id="result-cil-v"></span> cm³</p>
+                        </div>
+                        <div class="formula-card">
+                             <h3 class="font-bold text-lg mb-2 text-stone-800">Área Lateral (A_L)</h3>
+                            <p class="text-sm text-stone-500 mb-2">A_L = 2 * π * r * h</p>
+                            <p class="text-2xl font-semibold text-stone-900"><span id="result-cil-al"></span> cm²</p>
+                        </div>
+                        <div class="formula-card">
+                             <h3 class="font-bold text-lg mb-2 text-stone-800">Área Total (A_T)</h3>
+                            <p class="text-sm text-stone-500 mb-2">A_T = 2πr(r + h)</p>
+                            <p class="text-2xl font-semibold text-stone-900"><span id="result-cil-at"></span> cm²</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cone -->
+            <div id="content-cone" class="shape-content hidden">
+                 <h2 class="text-3xl font-bold text-stone-800 mb-2">Cone</h2>
+                 <p class="mb-6 text-stone-600">Descubra a relação entre raio, altura e geratriz em um cone. Altere as dimensões e observe como o volume e a área se comportam.</p>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div>
+                        <div class="canvas-container mb-6">
+                            <canvas id="canvas-cone"></canvas>
+                        </div>
+                        <div class="space-y-4">
+                            <div>
+                                <label for="cone-r" class="flex justify-between font-medium"><span>Raio (r)</span><span id="label-cone-r"></span></label>
+                                <input id="cone-r" type="range" min="5" max="50" value="25" class="slider">
+                            </div>
+                            <div>
+                                <label for="cone-h" class="flex justify-between font-medium"><span>Altura (h)</span><span id="label-cone-h"></span></label>
+                                <input id="cone-h" type="range" min="10" max="100" value="50" class="slider">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="formula-card">
+                            <h3 class="font-bold text-lg mb-2 text-stone-800">Volume (V)</h3>
+                            <p class="text-sm text-stone-500 mb-2">V = (1/3) * π * r² * h</p>
+                            <p class="text-2xl font-semibold text-stone-900"><span id="result-cone-v"></span> cm³</p>
+                        </div>
+                        <div class="formula-card">
+                             <h3 class="font-bold text-lg mb-2 text-stone-800">Área Total (A_T)</h3>
+                            <p class="text-sm text-stone-500 mb-2">A_T = πr(g + r)</p>
+                            <p class="text-2xl font-semibold text-stone-900"><span id="result-cone-at"></span> cm²</p>
+                        </div>
+                        <div class="formula-card">
+                            <h3 class="font-bold text-lg mb-2 text-stone-800">Geratriz (g)</h3>
+                            <p class="text-sm text-stone-500 mb-2">g = √(h² + r²)</p>
+                            <p class="text-2xl font-semibold text-stone-900"><span id="result-cone-g"></span> cm</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tronco de Cone -->
+            <div id="content-tronco-cone" class="shape-content hidden">
+                 <h2 class="text-3xl font-bold text-stone-800 mb-2">Tronco de Cone</h2>
+                 <p class="mb-6 text-stone-600">Manipule os raios das bases e a altura para entender a geometria de um tronco de cone e como suas medidas se relacionam para formar o volume e a área.</p>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div>
+                        <div class="canvas-container mb-6">
+                            <canvas id="canvas-tronco-cone"></canvas>
+                        </div>
+                        <div class="space-y-4">
+                             <div>
+                                <label for="tc-H" class="flex justify-between font-medium"><span>Altura (H)</span><span id="label-tc-H"></span></label>
+                                <input id="tc-H" type="range" min="5" max="50" value="30" class="slider">
+                            </div>
+                            <div>
+                                <label for="tc-R" class="flex justify-between font-medium"><span>Raio Maior (R)</span><span id="label-tc-R"></span></label>
+                                <input id="tc-R" type="range" min="5" max="50" value="40" class="slider">
+                            </div>
+                            <div>
+                                <label for="tc-r" class="flex justify-between font-medium"><span>Raio Menor (r)</span><span id="label-tc-r"></span></label>
+                                <input id="tc-r" type="range" min="2" max="45" value="20" class="slider">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="formula-card">
+                            <h3 class="font-bold text-lg mb-2 text-stone-800">Volume (V)</h3>
+                            <p class="text-sm text-stone-500 mb-2">V = (πH/3) * (R² + Rr + r²)</p>
+                            <p class="text-2xl font-semibold text-stone-900"><span id="result-tc-v"></span> cm³</p>
+                        </div>
+                        <div class="formula-card">
+                             <h3 class="font-bold text-lg mb-2 text-stone-800">Área Lateral (A_L)</h3>
+                            <p class="text-sm text-stone-500 mb-2">A_L = πg(R + r)</p>
+                            <p class="text-2xl font-semibold text-stone-900"><span id="result-tc-al"></span> cm²</p>
+                        </div>
+                         <div class="formula-card">
+                            <h3 class="font-bold text-lg mb-2 text-stone-800">Geratriz (g)</h3>
+                            <p class="text-sm text-stone-500 mb-2">g = √(H² + (R-r)²)</p>
+                            <p class="text-2xl font-semibold text-stone-900"><span id="result-tc-g"></span> cm</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Esfera -->
+            <div id="content-esfera" class="shape-content hidden">
+                <h2 class="text-3xl font-bold text-stone-800 mb-2">Esfera</h2>
+                <p class="mb-6 text-stone-600">A esfera é definida apenas pelo seu raio. Veja como uma pequena mudança no raio impacta drasticamente a área da superfície e o volume.</p>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div>
+                        <div class="canvas-container mb-6">
+                            <canvas id="canvas-esfera"></canvas>
+                        </div>
+                        <div class="space-y-4">
+                            <div>
+                                <label for="esf-R" class="flex justify-between font-medium"><span>Raio (R)</span><span id="label-esf-R"></span></label>
+                                <input id="esf-R" type="range" min="5" max="50" value="30" class="slider">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="formula-card">
+                            <h3 class="font-bold text-lg mb-2 text-stone-800">Volume (V)</h3>
+                            <p class="text-sm text-stone-500 mb-2">V = (4/3) * π * R³</p>
+                            <p class="text-2xl font-semibold text-stone-900"><span id="result-esf-v"></span> cm³</p>
+                        </div>
+                        <div class="formula-card">
+                             <h3 class="font-bold text-lg mb-2 text-stone-800">Área da Superfície (A)</h3>
+                            <p class="text-sm text-stone-500 mb-2">A = 4 * π * R²</p>
+                            <p class="text-2xl font-semibold text-stone-900"><span id="result-esf-a"></span> cm²</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const navMenu = document.getElementById('nav-menu');
+            const shapeContents = document.querySelectorAll('.shape-content');
+            let activeShape = 'cilindro';
+
+            const formatNumber = (num) => num.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+
+            const inputs = {
+                'tronco-piramide': {
+                    H: document.getElementById('tp-H'),
+                    L: document.getElementById('tp-L'),
+                    l: document.getElementById('tp-l'),
+                },
+                'cilindro': {
+                    r: document.getElementById('cil-r'),
+                    h: document.getElementById('cil-h'),
+                },
+                'cone': {
+                    r: document.getElementById('cone-r'),
+                    h: document.getElementById('cone-h'),
+                },
+                'tronco-cone': {
+                    H: document.getElementById('tc-H'),
+                    R: document.getElementById('tc-R'),
+                    r: document.getElementById('tc-r'),
+                },
+                'esfera': {
+                    R: document.getElementById('esf-R'),
+                },
+            };
+
+            const canvases = {
+                'tronco-piramide': document.getElementById('canvas-tronco-piramide'),
+                'cilindro': document.getElementById('canvas-cilindro'),
+                'cone': document.getElementById('canvas-cone'),
+                'tronco-cone': document.getElementById('canvas-tronco-cone'),
+                'esfera': document.getElementById('canvas-esfera'),
+            };
+
+            const setActiveShape = (shape) => {
+                activeShape = shape;
+                
+                navMenu.querySelectorAll('.nav-button').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.shape === shape);
+                });
+
+                shapeContents.forEach(content => {
+                    content.classList.toggle('hidden', content.id !== `content-${shape}`);
+                });
+
+                updateCalculations();
+            };
+
+            const calculations = {
+                'tronco-piramide': () => {
+                    const H = parseFloat(inputs['tronco-piramide'].H.value);
+                    const L = parseFloat(inputs['tronco-piramide'].L.value);
+                    const l = parseFloat(inputs['tronco-piramide'].l.value);
+                    if (l >= L) {
+                       inputs['tronco-piramide'].l.value = L - 1;
+                       return calculations['tronco-piramide']();
+                    }
+
+                    const AB = L * L;
+                    const Ab = l * l;
+                    const volume = (H / 3) * (AB + Math.sqrt(AB * Ab) + Ab);
+
+                    document.getElementById('label-tp-H').textContent = `${H.toFixed(1)} cm`;
+                    document.getElementById('label-tp-L').textContent = `${L.toFixed(1)} cm`;
+                    document.getElementById('label-tp-l').textContent = `${l.toFixed(1)} cm`;
+                    document.getElementById('result-tp-v').textContent = formatNumber(volume);
+                    document.getElementById('result-tp-AB').textContent = formatNumber(AB);
+                    document.getElementById('result-tp-Ab').textContent = formatNumber(Ab);
+                    drawShape();
+                },
+                'cilindro': () => {
+                    const r = parseFloat(inputs.cilindro.r.value);
+                    const h = parseFloat(inputs.cilindro.h.value);
+                    const volume = Math.PI * r * r * h;
+                    const areaLateral = 2 * Math.PI * r * h;
+                    const areaTotal = 2 * Math.PI * r * (r + h);
+
+                    document.getElementById('label-cil-r').textContent = `${r.toFixed(1)} cm`;
+                    document.getElementById('label-cil-h').textContent = `${h.toFixed(1)} cm`;
+                    document.getElementById('result-cil-v').textContent = formatNumber(volume);
+                    document.getElementById('result-cil-al').textContent = formatNumber(areaLateral);
+                    document.getElementById('result-cil-at').textContent = formatNumber(areaTotal);
+                    drawShape();
+                },
+                'cone': () => {
+                    const r = parseFloat(inputs.cone.r.value);
+                    const h = parseFloat(inputs.cone.h.value);
+                    const g = Math.sqrt(h*h + r*r);
+                    const volume = (1/3) * Math.PI * r * r * h;
+                    const areaTotal = Math.PI * r * (g + r);
+
+                    document.getElementById('label-cone-r').textContent = `${r.toFixed(1)} cm`;
+                    document.getElementById('label-cone-h').textContent = `${h.toFixed(1)} cm`;
+                    document.getElementById('result-cone-v').textContent = formatNumber(volume);
+                    document.getElementById('result-cone-at').textContent = formatNumber(areaTotal);
+                    document.getElementById('result-cone-g').textContent = formatNumber(g);
+                    drawShape();
+                },
+                'tronco-cone': () => {
+                    const H = parseFloat(inputs['tronco-cone'].H.value);
+                    const R = parseFloat(inputs['tronco-cone'].R.value);
+                    const r = parseFloat(inputs['tronco-cone'].r.value);
+                    if (r >= R) {
+                       inputs['tronco-cone'].r.value = R - 1;
+                       return calculations['tronco-cone']();
+                    }
+
+                    const g = Math.sqrt(H*H + (R-r)*(R-r));
+                    const volume = (Math.PI * H / 3) * (R*R + R*r + r*r);
+                    const areaLateral = Math.PI * g * (R + r);
+                    
+                    document.getElementById('label-tc-H').textContent = `${H.toFixed(1)} cm`;
+                    document.getElementById('label-tc-R').textContent = `${R.toFixed(1)} cm`;
+                    document.getElementById('label-tc-r').textContent = `${r.toFixed(1)} cm`;
+                    document.getElementById('result-tc-v').textContent = formatNumber(volume);
+                    document.getElementById('result-tc-al').textContent = formatNumber(areaLateral);
+                    document.getElementById('result-tc-g').textContent = formatNumber(g);
+                    drawShape();
+                },
+                 'esfera': () => {
+                    const R = parseFloat(inputs.esfera.R.value);
+                    const volume = (4/3) * Math.PI * Math.pow(R, 3);
+                    const area = 4 * Math.PI * R * R;
+                    
+                    document.getElementById('label-esf-R').textContent = `${R.toFixed(1)} cm`;
+                    document.getElementById('result-esf-v').textContent = formatNumber(volume);
+                    document.getElementById('result-esf-a').textContent = formatNumber(area);
+                    drawShape();
+                },
+            };
+
+            const updateCalculations = () => {
+                if (calculations[activeShape]) {
+                    calculations[activeShape]();
+                }
+            };
+
+            const drawShape = () => {
+                const canvas = canvases[activeShape];
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                const w = canvas.parentElement.clientWidth;
+                const h = canvas.parentElement.clientHeight;
+                canvas.width = w;
+                canvas.height = h;
+
+                ctx.clearRect(0, 0, w, h);
+                ctx.strokeStyle = '#A8A29E'; // stone-400
+                ctx.fillStyle = 'rgba(120, 113, 108, 0.1)'; // stone-500 with alpha
+                ctx.lineWidth = 2;
+
+                const scale = Math.min(w, h) * 0.007;
+
+                switch (activeShape) {
+                    case 'tronco-piramide': {
+                        const H = parseFloat(inputs['tronco-piramide'].H.value) * scale;
+                        const L = parseFloat(inputs['tronco-piramide'].L.value) * scale;
+                        const l = parseFloat(inputs['tronco-piramide'].l.value) * scale;
+                        const x0 = (w - L) / 2;
+                        const x1 = (w - l) / 2;
+                        const y0 = h - (h - H) / 2;
+                        const y1 = y0 - H;
+                        
+                        ctx.beginPath();
+                        ctx.moveTo(x0, y0);
+                        ctx.lineTo(x0 + L, y0);
+                        ctx.lineTo(x1 + l, y1);
+                        ctx.lineTo(x1, y1);
+                        ctx.closePath();
+                        ctx.stroke();
+                        ctx.fill();
+                        break;
+                    }
+                    case 'cilindro': {
+                        const r = parseFloat(inputs.cilindro.r.value) * scale;
+                        const h_val = parseFloat(inputs.cilindro.h.value) * scale;
+                        const x = (w - r * 2) / 2;
+                        const y = (h - h_val) / 2;
+                        
+                        ctx.beginPath();
+                        ctx.rect(x, y, r*2, h_val);
+                        ctx.stroke();
+                        ctx.fill();
+                        
+                        ctx.beginPath();
+                        ctx.ellipse(x + r, y, r, r/4, 0, 0, 2*Math.PI);
+                        ctx.stroke();
+                        ctx.fill();
+
+                        ctx.beginPath();
+                        ctx.ellipse(x + r, y + h_val, r, r/4, 0, 0, 2*Math.PI);
+                        ctx.stroke();
+                        ctx.fill();
+                        break;
+                    }
+                     case 'cone': {
+                        const r = parseFloat(inputs.cone.r.value) * scale;
+                        const h_val = parseFloat(inputs.cone.h.value) * scale;
+                        const x_base = w / 2;
+                        const y_base = h - (h - h_val)/2 - r/4;
+                        
+                        ctx.beginPath();
+                        ctx.moveTo(x_base, y_base - h_val);
+                        ctx.lineTo(x_base - r, y_base);
+                        ctx.lineTo(x_base + r, y_base);
+                        ctx.closePath();
+                        ctx.stroke();
+                        ctx.fill();
+
+                        ctx.beginPath();
+                        ctx.ellipse(x_base, y_base, r, r/4, 0, 0, 2 * Math.PI);
+                        ctx.stroke();
+                        ctx.fill();
+                        break;
+                    }
+                    case 'tronco-cone': {
+                        const H = parseFloat(inputs['tronco-cone'].H.value) * scale;
+                        const R = parseFloat(inputs['tronco-cone'].R.value) * scale;
+                        const r = parseFloat(inputs['tronco-cone'].r.value) * scale;
+                        const y0 = h - (h - H)/2 - R/4;
+                        const y1 = y0 - H;
+                        
+                        ctx.beginPath();
+                        ctx.moveTo(w/2 - R, y0);
+                        ctx.lineTo(w/2 + R, y0);
+                        ctx.lineTo(w/2 + r, y1);
+                        ctx.lineTo(w/2 - r, y1);
+                        ctx.closePath();
+                        ctx.stroke();
+                        ctx.fill();
+
+                        ctx.beginPath();
+                        ctx.ellipse(w/2, y0, R, R/4, 0, 0, 2*Math.PI);
+                        ctx.stroke();
+                        ctx.fill();
+                        
+                        ctx.beginPath();
+                        ctx.ellipse(w/2, y1, r, r/4, 0, 0, 2*Math.PI);
+                        ctx.stroke();
+                        ctx.fill();
+                        break;
+                    }
+                    case 'esfera': {
+                        const R = parseFloat(inputs.esfera.R.value) * scale;
+                        ctx.beginPath();
+                        ctx.arc(w/2, h/2, R, 0, 2 * Math.PI);
+                        ctx.stroke();
+                        ctx.fill();
+                        
+                        ctx.beginPath();
+                        ctx.ellipse(w/2, h/2, R, R/4, 0, 0, 2*Math.PI);
+                        ctx.stroke();
+                        break;
+                    }
+                }
+            };
+            
+            navMenu.addEventListener('click', (e) => {
+                if (e.target.matches('.nav-button')) {
+                    const shape = e.target.dataset.shape;
+                    setActiveShape(shape);
+                }
+            });
+
+            Object.values(inputs).forEach(shapeInputs => {
+                Object.values(shapeInputs).forEach(input => {
+                    input.addEventListener('input', updateCalculations);
+                });
+            });
+
+            const resizeObserver = new ResizeObserver(() => {
+                drawShape();
+            });
+
+            Object.values(canvases).forEach(canvas => {
+                if (canvas) {
+                    resizeObserver.observe(canvas.parentElement);
+                }
+            });
+
+            setActiveShape(activeShape);
+        });
+    </script>
+</body>
+</html>
